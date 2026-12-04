@@ -1,5 +1,6 @@
 using CupriNet.Core;
 using CupriNet.Hosting;
+using CupriNet.Rites;
 using Xunit;
 
 namespace CupriNet.Nodestar.Tests;
@@ -52,6 +53,43 @@ public class LinkProviderTests
         Assert.Empty(onion.Beacons);
         Assert.True(Summons.TryParse(links.Current(LinkTransports.ClearnetOnly).ShortLink, out var clearnet));
         Assert.NotEmpty(clearnet.Beacons);
+    }
+
+    [Fact]
+    public async Task WithASiteThatCanBeReached_TheShortLinkNamesTheSite_AndOpensIt()
+    {
+        using var cts = new CancellationTokenSource(Timeout);
+        await using var node = await CupriNode.CreateAsync(new CupriNodeOptions { Concordium = "nodestar.test", EnableOverlayGossip = false }, cts.Token);
+        await using var visitor = await CupriNode.CreateAsync(new CupriNodeOptions { Concordium = "nodestar.test", EnableOverlayGossip = false }, cts.Token);
+        var signet = Signet.Generate(node.Suite);
+        node.HostShrine(signet, new DelegateOracleHandler(_ => OracleResponse.Text("the site")));
+
+        NodestarLinkProvider Links() => new(node, TimeSpan.FromHours(1), TimeSpan.FromMinutes(5), site: () => signet);
+
+        // Hosted, but served nowhere a short link could lead: no WebRTC endpoint and no port for Pilgrims. A site's
+        // short link would open nothing, so the node's is given, which at least pairs.
+        Assert.True(Summons.TryParse(Links().Current().ShortLink, out var pairing));
+        Assert.Equal(SummonsKind.Node, pairing.Kind);
+        Assert.Contains("pairs with this node", IntonationPage.Render(Links().Current(), signet.Address, new NodestarOptions()));
+
+        node.ListenForPilgrims();
+
+        var snapshot = Links().Current();
+        Assert.True(Summons.TryParse(snapshot.ShortLink, out var summons));
+        Assert.Equal(SummonsKind.Shrine, summons.Kind);
+        Assert.Equal(signet.Address, summons.ShrineAddress);
+        // The site, and not the node that hosts it.
+        Assert.NotEqual(node.Identity.Sigil, summons.Sigil);
+        Assert.True(snapshot.ShortLink.Length < 600, $"{snapshot.ShortLink.Length} characters");
+        Assert.Contains("short link to this site", IntonationPage.Render(snapshot, signet.Address, new NodestarOptions()));
+
+        // And it is enough: followed with nothing else in hand, it reaches the site.
+        await using var shrine = await visitor.PilgrimageAsync(summons, cts.Token);
+        Assert.Equal("the site", (await shrine.ConsultAsync(OracleRequest.Get("/"), cts.Token)).AsText());
+
+        // The Tor face has nothing a site's short link could name, so it keeps the node's.
+        Assert.True(Summons.TryParse(Links().Current(LinkTransports.OnionOnly).ShortLink, out var onion));
+        Assert.Equal(SummonsKind.Node, onion.Kind);
     }
 
     [Fact]

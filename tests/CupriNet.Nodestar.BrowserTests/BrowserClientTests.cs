@@ -96,6 +96,38 @@ public sealed class BrowserClientTests : IClassFixture<NodestarUnderTest>, IAsyn
     }
 
     [Fact]
+    public async Task The_short_link_from_the_QR_code_opens_the_site()
+    {
+        _diagnosticsName = "short-link";
+
+        // The first visit, from the signed link beside the bundle. It is waited out so that what follows is
+        // unmistakably a second one.
+        await ExpectLogAsync("painted");
+
+        // What the page's QR code holds. It is a few hundred characters where the signed link is thousands, and it
+        // is not signed: it names the site, and the handshake pins that.
+        using var http = new HttpClient();
+        using var json = JsonDocument.Parse(await http.GetStringAsync($"http://localhost:{_node.WebPort}/_nodestar/link.json"));
+        var shortLink = json.RootElement.GetProperty("shortLink").GetString()!;
+        Assert.StartsWith("cuprinet://summon/", shortLink);
+        Assert.True(shortLink.Length < 600, $"{shortLink.Length} characters");
+
+        lock (_log) _log.Clear();
+
+        // Pasted into the address bar, with nothing else in hand. The client refuses a short link that names a
+        // node, so reaching the site below also says this one names the site.
+        await _page!.FillAsync("#link", shortLink);
+        await _page.PressAsync("#link", "Enter");
+
+        await ExpectLogAsync("datachannel open");
+        await ExpectLogAsync("pilgrimage complete");
+        await ExpectLogAsync("site answered 200");
+        await ExpectLogAsync("painted");
+
+        Assert.Empty(_pageErrors);
+    }
+
+    [Fact]
     public async Task A_feed_update_repaints_the_page()
     {
         _diagnosticsName = "feed-repaints";

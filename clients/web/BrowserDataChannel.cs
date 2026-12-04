@@ -118,18 +118,22 @@ internal sealed partial class BrowserDataChannel : IDataChannel
     public EndPoint? LocalEndPoint => null;    // nor its own
 
     /// <summary>
-    /// Dials the node described by <paramref name="intonation"/> and waits for the DataChannel to open.
+    /// Dials the WebRTC endpoint a link named, at the first clearnet address it gave, and waits for the
+    /// DataChannel to open.
     ///
-    /// <para>The parameters come from the <b>signed</b> link, which is why there is no signalling round trip: the
-    /// browser synthesises the answer locally and its first packet goes straight to the address the link named.</para>
+    /// <para>The parameters come from the link, which is why there is no signalling round trip: the browser
+    /// synthesises the answer locally and its first packet goes straight to the address the link named. In a
+    /// short link they are not signed. That costs nothing here: whoever answers still has to complete the
+    /// handshake as the site the link named, and a false fingerprint only gets them a channel to fail it on.</para>
     /// </summary>
-    public static async Task<BrowserDataChannel> ConnectAsync(Intonation intonation, CancellationToken cancellationToken)
+    public static async Task<BrowserDataChannel> ConnectAsync(
+        WebRtcEndpoint? endpoint, IReadOnlyList<Beacon> beacons, CancellationToken cancellationToken)
     {
-        var webRtc = intonation.WebRtc
-            ?? throw new InvalidOperationException("This node's link carries no WebRTC endpoint, so a browser cannot dial it.");
+        var webRtc = endpoint
+            ?? throw new InvalidOperationException("This link carries no WebRTC endpoint, so a browser cannot dial it.");
 
-        var host = FirstClearnetHost(intonation)
-            ?? throw new InvalidOperationException("This node's link carries no clearnet beacon to dial.");
+        var host = FirstClearnetHost(beacons)
+            ?? throw new InvalidOperationException("This link carries no clearnet address to dial.");
 
         var parameters = new JsonObject
         {
@@ -228,9 +232,9 @@ internal sealed partial class BrowserDataChannel : IDataChannel
     }
 
     /// <summary>The first clearnet host in the link. An onion beacon is useless to a browser, which cannot dial one.</summary>
-    private static string? FirstClearnetHost(Intonation intonation)
+    private static string? FirstClearnetHost(IReadOnlyList<Beacon> beacons)
     {
-        foreach (var beacon in intonation.Beacons)
+        foreach (var beacon in beacons)
         {
             if (beacon.Kind == EndpointKind.Onion) continue;
             if (!string.IsNullOrWhiteSpace(beacon.Host)) return beacon.Host;

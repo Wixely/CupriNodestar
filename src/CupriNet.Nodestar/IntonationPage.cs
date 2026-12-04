@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+using CupriNet.Core;
 
 namespace CupriNet.Nodestar;
 
@@ -19,6 +20,11 @@ internal static class IntonationPage
         page.Replace("{{network}}", Escape(options.Concordium));
         page.Replace("{{link}}", Escape(snapshot.Link));
         page.Replace("{{qr}}", Escape(snapshot.QrDataUri));
+        // The short link names the site where that would reach it, and the node otherwise; say which this one is.
+        var opensSite = Summons.TryParse(snapshot.ShortLink, out var summons) && summons.Kind == SummonsKind.Shrine;
+        page.Replace("{{qrNote}}", Escape(opensSite
+            ? "The QR code holds a short link to this site. Paste it into a CupriNet client to open the site."
+            : "The QR code holds a short link that pairs with this node. To visit the site, use the connection link above."));
         page.Replace("{{site}}", Escape(siteAddress ?? "(no site hosted)"));
         page.Replace("{{moniker}}", Escape(string.IsNullOrWhiteSpace(options.Moniker) ? "" : options.Moniker));
         return page.ToString();
@@ -74,9 +80,8 @@ internal static class IntonationPage
           <section class="card">
             <div class="label">Connection link</div>
             <code id="link">{{link}}</code>
-            <div class="qr"><img id="qr" src="{{qr}}" alt="QR code of this node's short link"></div>
-            <p class="note">The QR code holds a short link that pairs with this node. It is too small to carry the
-            site: to visit the site, use the connection link above.</p>
+            <div class="qr"><img id="qr" src="{{qr}}" alt="QR code of the short link"></div>
+            <p class="note">{{qrNote}}</p>
           </section>
 
           <footer>The link rotates periodically. This page refreshes it on its own.</footer>

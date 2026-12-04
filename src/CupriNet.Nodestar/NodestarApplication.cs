@@ -23,6 +23,7 @@ public sealed class NodestarApplication : IAsyncDisposable
     private readonly Func<string, ClientAsset?>? _clientAssets;
     private readonly IReadOnlyList<Func<NodestarApplication, CancellationToken, Task>> _started;
     private CupriNode? _node;
+    private Signet? _signet;
     private IWebRtcTransport? _webRtc;
 
     internal NodestarApplication(
@@ -178,6 +179,7 @@ public sealed class NodestarApplication : IAsyncDisposable
         var relics = _site.BuildRelics(suite);
 
         _node.HostShrine(signet, _site.Handler, _site.Feeds, relics, _site.Conduit, _options.AdvertiseSiteInLink);
+        _signet = signet;
 
         // A port of this node's own for Pilgrims, when asked for. Upstream added it in CupriNet 0.5.0 precisely so
         // that reaching a site over TCP stops requiring every consumer to write the same accept loop — ours was the
@@ -261,7 +263,9 @@ public sealed class NodestarApplication : IAsyncDisposable
                 var links = new NodestarLinkProvider(
                     Node,
                     TimeSpan.FromMinutes(_options.LinkLifetimeMinutes),
-                    TimeSpan.FromSeconds(_options.LinkRefreshSeconds));
+                    TimeSpan.FromSeconds(_options.LinkRefreshSeconds),
+                    // Read through a delegate for the reason siteAddress is, below: the site is hosted after this.
+                    site: () => _signet);
 
                 // siteAddress is read through a delegate rather than captured: it is only known after the Shrine is
                 // hosted, and a later multi-Shrine node may change it while the front is running.

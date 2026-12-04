@@ -16,7 +16,7 @@ cd MySite && dotnet run
 
 That is a running site: a `cupri1…` address, a page served to browsers over WebRTC and to everything else over
 HTTP, and a live feed bound into it. Open <http://localhost:8080/_nodestar> for the link, and a QR code of the
-node's short link.
+site's short link: paste what it holds into a CupriNet client and the site opens.
 
 Or by hand:
 

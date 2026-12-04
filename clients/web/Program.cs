@@ -185,18 +185,13 @@ static async Task<string?> WaitASecondAsync()
 /// </summary>
 static async Task<Departure> VisitAsync(string link, BouncyCastleSuite suite)
 {
-    if (!IntonationUri.TryParse(link, out var intonation, out var reason))
-        throw new InvalidOperationException($"that link is unusable: {reason}");
+    var destination = Destination.Parse(link);
+    var signet = destination.Signet;
 
-    // A Pilgrim pins the Shrine's Signet. Without one in the link there is nothing to visit — a connection with
-    // nothing to ask for.
-    if (intonation.Shrine is not { } signet)
-        throw new InvalidOperationException("that node advertises no site in its link");
+    BrowserNavigation.Status($"dialling {destination.Network} …");
+    Console.WriteLine($"[cupri] dialling {destination.Network} …");
 
-    BrowserNavigation.Status($"dialling {intonation.Network} …");
-    Console.WriteLine($"[cupri] dialling {intonation.Network} …");
-
-    await using var channel = await BrowserDataChannel.ConnectAsync(intonation, CancellationToken.None);
+    await using var channel = await BrowserDataChannel.ConnectAsync(destination.WebRtc, destination.Beacons, CancellationToken.None);
     Console.WriteLine("[cupri] datachannel open");
     Console.WriteLine($"[cupri] sctp negotiated max message {BrowserDataChannel.NegotiatedMaxMessageBytes} bytes");
 
@@ -204,7 +199,7 @@ static async Task<Departure> VisitAsync(string link, BouncyCastleSuite suite)
     // code the node runs takes over — which is the entire reason to compile C# to wasm rather than reimplement it.
     var vessel = new DataChannelVessel(channel);
     await using var shrine = await Pilgrimage.OverVesselAsync(
-        vessel, signet, intonation.Network, suite, cancellationToken: CancellationToken.None);
+        vessel, signet, destination.Network, suite, cancellationToken: CancellationToken.None);
 
     Console.WriteLine("[cupri] pilgrimage complete — the Signet answered");
     BrowserNavigation.Status($"connected — {Bech32.Fingerprint(signet)}");
@@ -316,7 +311,7 @@ static async Task<Departure> VisitAsync(string link, BouncyCastleSuite suite)
         var target = href.Trim();
 
         // Another node, named the only way a node can be named.
-        if (IntonationUri.TryParse(target, out _, out _)) return Departure.To(target);
+        if (Destination.IsLink(target)) return Departure.To(target);
 
         // A scheme of any kind is a site trying to leave CupriNet. There are no off-network links here.
         if (target.Contains("://", StringComparison.Ordinal) ||

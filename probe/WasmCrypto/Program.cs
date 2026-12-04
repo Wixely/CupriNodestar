@@ -65,7 +65,13 @@ var sealedPage = aead.Seal(key, nonce, page, "ad"u8);
 var opened = aead.Open(key, nonce, sealedPage, "ad"u8);
 sealedPage[0] ^= 1;
 Console.WriteLine($"aead={aead.GetType().Name} roundtrip={opened is not null && opened.Length == page.Length} tampered={aead.Open(key, nonce, sealedPage, "ad"u8) is not null}");
-Console.WriteLine($"  seal 64 KiB {Millis(5, () => aead.Seal(key, nonce, page, "ad"u8)):0.0} ms");
+Console.WriteLine($"  seal 64 KiB {Millis(5, () => aead.Seal(key, nonce, page, "ad"u8)):0.0} ms  seal 64 B {Millis(200, () => aead.Seal(key, nonce, page.AsSpan(0, 64), "ad"u8)) * 1000:0} us");
+
+// Since CupriNet 0.10.0 the suite picks its AES by what the CPU offers, and wasm offers nothing: the name above
+// must be the constant-time cipher. Checked rather than read off the log, because the table-based one it replaces
+// would pass every other line here.
+if (aead is not ConstantTimeAes256Gcm)
+    throw new InvalidOperationException($"the suite picked {aead.GetType().Name} in wasm, which is not constant-time");
 
 // A rite codec round-trip: the frame format the browser client must encode and decode.
 var frame = new AuspiceFrame { Kind = AuspiceFrameKind.Snapshot, Topic = "overlay", Payload = digest };

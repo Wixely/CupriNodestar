@@ -1,3 +1,4 @@
+using CupriNet.Core;
 using CupriNet.Hosting;
 using QRCoder;
 
@@ -6,12 +7,14 @@ namespace CupriNet.Nodestar;
 /// <summary>
 /// An immutable snapshot of the node's current connection link, its short link, and the QR code of the short one.
 ///
-/// <para><b>Why the QR code is not the link.</b> A link is a signed Intonation: since CupriNet 0.9.0 it carries a
-/// Seal's public key and signature, about seven kilobytes between them, and a QR code holds a little over two. So
-/// the QR code carries a <i>Summons</i> instead: the node's Sigil and its addresses, unsigned, because whoever
-/// follows it pins that Sigil in the handshake. It is enough to pair with the node. It is <b>not</b> enough to
-/// visit the site: a Summons names no Shrine and carries no WebRTC endpoint, so the browser client still needs the
-/// link.</para>
+/// <para><b>Why the QR code is not the link.</b> A link is a signed Intonation: it carries a Seal's public key and
+/// signature, about seven kilobytes between them, and a QR code holds a little over two. So the QR code carries a
+/// <i>Summons</i> instead, which is unsigned, because whoever follows it pins what it names in the handshake.</para>
+///
+/// <para><b>What it names.</b> The site, when there is one and it can be reached this way: its address, where it
+/// is served, and the WebRTC endpoint a browser dials. That is everything a visit needs, so the QR code opens the
+/// site by itself. It names the site and not this node, as a visit does. With no site to name, or on the Tor
+/// face where a browser has nothing to dial, it names the node: enough to pair with it.</para>
 /// </summary>
 public sealed record LinkSnapshot(string Link, string ShortLink, string QrDataUri, DateTimeOffset GeneratedAt);
 
@@ -27,7 +30,8 @@ public sealed class NodestarLinkProvider(
     CupriNode node,
     TimeSpan lifetime,
     TimeSpan refreshInterval,
-    Func<DateTimeOffset>? clock = null)
+    Func<DateTimeOffset>? clock = null,
+    Func<Signet?>? site = null)
 {
     private readonly CupriNode _node = node ?? throw new ArgumentNullException(nameof(node));
     private readonly Func<DateTimeOffset> _clock = clock ?? (() => DateTimeOffset.UtcNow);
@@ -53,11 +57,28 @@ public sealed class NodestarLinkProvider(
             var link = _node.IntoneUri(lifetime, now, transports);
             // The same transport class for both: a short link handed out on the Tor face must not name the
             // clearnet address any more than the long one may.
-            var shortLink = _node.SummonUri(transports);
+            var shortLink = ShortLink(transports);
             var snapshot = new LinkSnapshot(link, shortLink, RenderQr(shortLink), now);
             _cache[transports] = snapshot;
             return snapshot;
         }
+    }
+
+    /// <summary>
+    /// The site's short link where it would reach the site, and the node's otherwise. A site is served to browsers
+    /// over WebRTC and to others on the Shrine port, both clearnet; an onion address reaches the node's own port,
+    /// which answers as the node. So a site's short link with nothing clearnet in it would lead nowhere.
+    /// </summary>
+    private string ShortLink(LinkTransports transports)
+    {
+        if (site?.Invoke() is { } signet && _node.ShrineAddresses.Contains(signet.Address))
+        {
+            var summons = _node.Summon(signet, transports);
+            if (summons.Beacons.Count > 0 && (summons.WebRtc is not null || summons.Beacons.Any(b => b.Port > 0)))
+                return summons.ToUri();
+        }
+
+        return _node.SummonUri(transports);
     }
 
     private static string RenderQr(string text)

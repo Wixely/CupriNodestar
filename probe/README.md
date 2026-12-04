@@ -66,9 +66,18 @@ aead=Aes256GcmAead roundtrip=True tampered=False
 So a visit's handshake costs the browser a few milliseconds of public-key work, and the cipher is not a bottleneck
 at rite sizes. These are one run on one machine, at `-O1`, and say nothing about a phone.
 
-**They also say nothing about timing leaks.** WebAssembly exposes no AES instructions, so BouncyCastle's AES-GCM
-here is its table-based fallback, which is not constant-time. CupriNet's `design/post-quantum.md` records that as
-open; the fix belongs in a browser-specific suite (WebCrypto's AES-GCM, or a constant-time managed one), not here.
+## The cipher since CupriNet 0.10.0
+
+WebAssembly exposes no AES instructions, so the AES-GCM measured above was BouncyCastle's table-based fallback,
+which leaks a key through cache timing. Since 0.10.0 the suite picks a constant-time managed cipher wherever the
+CPU's AES cannot be reached, and the probe now fails if wasm gets anything else:
+
+```
+aead=ConstantTimeAes256Gcm roundtrip=True tampered=False
+  seal 64 KiB 2.5 ms  seal 64 B 12 us
+```
+
+That is two and a half times the table code's 1.0 ms for 64 KiB: the price of not leaking. One run, one machine.
 
 ## What they do not answer
 

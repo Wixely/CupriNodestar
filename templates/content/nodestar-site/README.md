@@ -6,7 +6,7 @@ A CupriNet node that hosts a site at a self-authenticating `cupri1…` address.
 dotnet run
 ```
 
-Then open <http://localhost:8080/_nodestar> for the node's link and a QR code of its short link, or
+Then open <http://localhost:8080/_nodestar> for the node's link and a QR code of the site's short link, or
 <http://localhost:8080/> for the site itself.
 
 ## What you just started
