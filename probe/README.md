@@ -10,7 +10,7 @@ for the wrong reason.
 
 | Probe | Question | Answer |
 |---|---|---|
-| `WasmCrypto` | Does BouncyCastle survive the toolchain? | Yes — 418 KB gzipped |
+| `WasmCrypto` | Does BouncyCastle survive the toolchain? | Yes — 680 KB gzipped on CupriNet 0.9.0 (418 KB before its lattice code) |
 | `WasmClient` | Does `CupriNet.Hosting`'s Pilgrim path? | Yes — 594 KB gzipped |
 | `WasmRender` | Does CupriFace, alongside all of it? | Yes — 4.5 MB gzipped |
 
@@ -47,7 +47,30 @@ runtime condition away, so the path is genuinely compiled and trimmed.
 stylesheet asked for, then PNG-encodes the surface. A render that "succeeds" without producing pixels would be a
 false pass.
 
+## What `WasmCrypto` measured on CupriNet 0.9.0
+
+0.9.0 replaced the suite: ML-KEM-1024 with X25519 for the handshake, a Seal that is ML-DSA-87 and Ed25519 together,
+AES-256-GCM. The probe was rewritten to run and time each of them, under the workload's Node on a desktop CPU:
+
+```
+seal=Ed25519+ML-DSA-87 key=2624B signature=4691B verify=True tampered=False
+  keygen 0.6 ms  sign 2.0 ms  verify 0.6 ms
+ml-kem-1024 key=1568B ciphertext=1568B agree=True
+  keygen 0.2 ms  encapsulate 0.2 ms  decapsulate 0.4 ms
+x25519 agree=True
+  keygen 0.1 ms  agree 0.1 ms
+aead=Aes256GcmAead roundtrip=True tampered=False
+  seal 64 KiB 1.0 ms
+```
+
+So a visit's handshake costs the browser a few milliseconds of public-key work, and the cipher is not a bottleneck
+at rite sizes. These are one run on one machine, at `-O1`, and say nothing about a phone.
+
+**They also say nothing about timing leaks.** WebAssembly exposes no AES instructions, so BouncyCastle's AES-GCM
+here is its table-based fallback, which is not constant-time. CupriNet's `design/post-quantum.md` records that as
+open; the fix belongs in a browser-specific suite (WebCrypto's AES-GCM, or a constant-time managed one), not here.
+
 ## What they do not answer
 
-Speed. Compilation and size are settled; **handshake latency and time-to-first-paint on a mid-range phone are not**,
+Speed, beyond the above. Compilation and size are settled; **handshake latency and time-to-first-paint on a mid-range phone are not**,
 and the probes use `-O1` rather than the `-O3` + `wasm-opt` a shipping bundle would.

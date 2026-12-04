@@ -14,8 +14,12 @@ namespace CupriNet.Nodestar.Client;
 /// </summary>
 internal static unsafe partial class BrowserNavigation
 {
-    /// <summary>Generous: a link carries beacons, a Litany and optionally a Signet, so it is not small.</summary>
-    private const int MaxLinkBytes = 8192;
+    /// <summary>
+    /// Generous: a link carries a Seal's public key and signature, which since CupriNet 0.9.0 are about seven
+    /// kilobytes between them before base64, then beacons, a Litany, a WebRTC endpoint and a Signet. A real link
+    /// is twelve to fifteen thousand characters; the 8192 this used to be would now refuse every one.
+    /// </summary>
+    internal const int MaxLinkBytes = 32768;
 
     [LibraryImport("js", EntryPoint = "cupri_take_link")]
     private static partial int TakeLink(IntPtr buffer, int capacity);

@@ -4,7 +4,8 @@ using System.Text;
 namespace CupriNet.Nodestar;
 
 /// <summary>
-/// Renders the intonation page: the node's connection link, its QR, and the site's <c>cupri1…</c> address.
+/// Renders the intonation page: the node's connection link, a QR code of its short link, and the site's
+/// <c>cupri1…</c> address.
 ///
 /// <para>Hand-written HTML with no external resources — no CDN, no font fetch, no analytics. That is deliberate: this
 /// page is served by onion deployments too, where a single third-party request would deanonymise the visitor. It also
@@ -55,6 +56,7 @@ internal static class IntonationPage
             .qr { display:flex; justify-content:center; padding:.5rem 0 0; }
             .qr img { width:min(15rem,60vw); height:auto; image-rendering:pixelated;
                       background:#fff; padding:.6rem; border-radius:8px; }
+            .note { color:var(--dim); font-size:.8rem; text-align:center; margin:.6rem 0 0; }
             footer { color:var(--dim); font-size:.8rem; text-align:center; margin-top:1.5rem; }
             .stale { opacity:.45; transition:opacity .2s; }
           </style>
@@ -72,7 +74,9 @@ internal static class IntonationPage
           <section class="card">
             <div class="label">Connection link</div>
             <code id="link">{{link}}</code>
-            <div class="qr"><img id="qr" src="{{qr}}" alt="QR code for this node's connection link"></div>
+            <div class="qr"><img id="qr" src="{{qr}}" alt="QR code of this node's short link"></div>
+            <p class="note">The QR code holds a short link that pairs with this node. It is too small to carry the
+            site: to visit the site, use the connection link above.</p>
           </section>
 
           <footer>The link rotates periodically. This page refreshes it on its own.</footer>

@@ -19,6 +19,23 @@
              browser be a Pilgrim without constructing a node that binds sockets.
       0.3.4  CupriNet.Tor finally published, so an onion transport can be referenced at all; plus the Relic rite
              (bulk content over the Shrine path) and an Oracle body guard at the 192 KiB ceiling.
+      0.9.0  a FLAG DAY: does not interoperate with anything earlier, in either direction. Every identity is new.
+             A Seal is an Ed25519 key and an ML-DSA-87 key held as one, a Sigil is the SHA-384 of it (48 bytes, so
+             a cupri1… address is 89 characters), the handshake exchanges keys with ML-KEM-1024 and X25519
+             together, and everything above it is AES-256-GCM and SHA-384. The node and the served client bundle
+             must move together, links and site addresses handed out before are dead, and a node that starts on
+             this build keeps its stored key as one half of a new identity. Two things here needed a change:
+               - a link no longer fits a QR code (its key and signature alone are seven kilobytes), so the page's
+                 QR code holds a Summons, the short unsigned link — see NodestarLinkProvider;
+               - the browser client capped a pasted link at 8192 bytes, which now refuses every link — see
+                 BrowserNavigation.
+               - the client's buffer for the node's own link at startup was 4096 bytes, so it had nothing to
+                 dial and every browser test timed out — see BrowserDataChannel.Seed.
+             Verified rather than assumed: the browser gate passes in real Chromium (17 tests), which is the first
+             time the new handshake and Seal ran in a browser at all. Bundle 14.59 -> 14.96 MB (6.35 MB gzipped).
+             probe/WasmCrypto times the new primitives in wasm: a few milliseconds for a visit's handshake.
+             The client bundle now runs ML-KEM, ML-DSA and AES-GCM in WebAssembly. BouncyCastle's AES there is
+             table-based, so it is not constant-time; CupriNet's design/post-quantum.md records that as open.
       0.7.0  a HARD CUT: does not interoperate with 0.6.x. Every signed document is signed under a label naming
              its type, so links are now version 2 and a client built on 0.6.x refuses them — the node and the
              served client bundle must move together, and links handed out before must be re-issued. Nothing in
@@ -52,7 +69,7 @@
     Keep these together so a bump is one edit.
   -->
   <PropertyGroup>
-    <CupriNetVersion>0.7.0</CupriNetVersion>
+    <CupriNetVersion>0.9.0</CupriNetVersion>
     <!-- 0.4.0 exposes the SCTP association's negotiated message size (CupriWebRTC#1), which is what lets
          CupriNet's adapter answer IDataChannel.MaxMessageBytes with a real number instead of 0. Required by
          CupriNet.WebRtc 0.6.1 rather than merely allowed by it. -->

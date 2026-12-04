@@ -186,7 +186,7 @@ The bootstrap is the *only* HTTP the browser performs:
 ```
 1. GET /            → the WASM client + the node's own Intonation, inlined
 2. WebRTC connect   → auto-dials back from the seeded Intonation; no signalling server
-3. Pilgrimage       → Noise XX pinning the Signet — an authenticated L2 session to the Shrine
+3. Pilgrimage       → the Conjunction, pinning the Signet — an authenticated L2 session to the Shrine
 4. Oracle consult   → the actual site content, injected into the DOM      (Vessel stream 5)
 5. Auspice attend   → snapshot, then updates pushed indefinitely          (Vessel stream 7)
 ```

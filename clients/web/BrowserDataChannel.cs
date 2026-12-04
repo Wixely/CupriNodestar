@@ -103,7 +103,9 @@ internal sealed partial class BrowserDataChannel : IDataChannel
 
     public static unsafe string Seed()
     {
-        var buffer = new byte[4096];
+        // The node's own link, which is as long as any other: see BrowserNavigation.MaxLinkBytes for why 4096, which
+        // this used to be, now refuses every link and leaves the client with nothing to dial.
+        var buffer = new byte[BrowserNavigation.MaxLinkBytes];
         fixed (byte* pointer = buffer)
         {
             var length = SeedLink((IntPtr)pointer, buffer.Length);

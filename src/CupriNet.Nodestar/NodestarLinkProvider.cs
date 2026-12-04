@@ -3,8 +3,17 @@ using QRCoder;
 
 namespace CupriNet.Nodestar;
 
-/// <summary>An immutable snapshot of the node's current connection link and its rendered QR code.</summary>
-public sealed record LinkSnapshot(string Link, string QrDataUri, DateTimeOffset GeneratedAt);
+/// <summary>
+/// An immutable snapshot of the node's current connection link, its short link, and the QR code of the short one.
+///
+/// <para><b>Why the QR code is not the link.</b> A link is a signed Intonation: since CupriNet 0.9.0 it carries a
+/// Seal's public key and signature, about seven kilobytes between them, and a QR code holds a little over two. So
+/// the QR code carries a <i>Summons</i> instead: the node's Sigil and its addresses, unsigned, because whoever
+/// follows it pins that Sigil in the handshake. It is enough to pair with the node. It is <b>not</b> enough to
+/// visit the site: a Summons names no Shrine and carries no WebRTC endpoint, so the browser client still needs the
+/// link.</para>
+/// </summary>
+public sealed record LinkSnapshot(string Link, string ShortLink, string QrDataUri, DateTimeOffset GeneratedAt);
 
 /// <summary>
 /// Caches the node's minted connection link (and its QR) per transport class, re-minting only after a refresh
@@ -42,7 +51,10 @@ public sealed class NodestarLinkProvider(
                 return cached;
 
             var link = _node.IntoneUri(lifetime, now, transports);
-            var snapshot = new LinkSnapshot(link, RenderQr(link), now);
+            // The same transport class for both: a short link handed out on the Tor face must not name the
+            // clearnet address any more than the long one may.
+            var shortLink = _node.SummonUri(transports);
+            var snapshot = new LinkSnapshot(link, shortLink, RenderQr(shortLink), now);
             _cache[transports] = snapshot;
             return snapshot;
         }

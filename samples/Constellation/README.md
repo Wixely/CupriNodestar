@@ -72,7 +72,7 @@ alpha)"** instead and paste alpha's link (there is a task for that too) at the p
 dotnet run --project samples/Constellation
 ```
 
-Then open <http://localhost:8080/>. The node's link and QR are at `/_nodestar`.
+Then open <http://localhost:8080/>. The node's link, and a QR code of its short link, are at `/_nodestar`.
 
 ## Run two, and watch them find each other
 

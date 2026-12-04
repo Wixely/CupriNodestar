@@ -60,6 +60,7 @@ internal sealed class NodestarWebFront(
             var json = new JsonObject
             {
                 ["link"] = snapshot.Link,
+                ["shortLink"] = snapshot.ShortLink,
                 ["qr"] = snapshot.QrDataUri,
                 ["generatedAt"] = snapshot.GeneratedAt.ToString("O"),
                 ["site"] = siteAddress(),
