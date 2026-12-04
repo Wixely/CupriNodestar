@@ -1,0 +1,22 @@
+<Project>
+  <!--
+    The Emscripten the .NET 10 wasm toolchain was built against, for a NativeAOT-LLVM project built by the .NET 11 SDK.
+
+    These projects target net10.0 and set UsingBrowserRuntimeWorkload to false: they compile with ILCompiler.LLVM and
+    want none of the Mono browser pipeline, only its Emscripten. The .NET 10 SDK handed that over regardless, because
+    its workload manifest set the switch back to true whatever the project said. The .NET 11 SDK honours the false,
+    and its manifest for net10.0 projects then imports Emscripten only when the switch is true — it has no "Emscripten
+    alone" case for the previous version, the way it does for the current one (UsingEmscriptenWorkload). Turning the
+    switch on is not the way out: it brings the Mono pipeline with it, and the publish fails in ILLink.
+
+    So the same five imports the manifest would have made are made here. They resolve through the wasm-tools-net10
+    workload, which must be installed. Under the .NET 10 SDK this file does nothing.
+  -->
+  <ImportGroup Condition="'$(RuntimeIdentifier)' == 'browser-wasm' and '$(UsingBrowserRuntimeWorkload)' != 'true' and $([MSBuild]::VersionGreaterThanOrEquals('$(NETCoreSdkVersion)', '11.0')) and '$(TargetFramework)' == 'net10.0'">
+    <Import Project="Sdk.props" Sdk="Microsoft.NET.Runtime.Emscripten.Python.net10" Condition="!$([MSBuild]::IsOsPlatform('Linux'))" />
+    <Import Project="Sdk.props" Sdk="Microsoft.NET.Runtime.Emscripten.Node.net10" />
+    <Import Project="Sdk.props" Sdk="Microsoft.NET.Runtime.Emscripten.Sdk.net10" />
+    <Import Project="Sdk.props" Sdk="Microsoft.NET.Runtime.Emscripten.Cache.net10" />
+    <Import Project="Sdk.targets" Sdk="Microsoft.NET.Runtime.Emscripten.Cache.net10" />
+  </ImportGroup>
+</Project>

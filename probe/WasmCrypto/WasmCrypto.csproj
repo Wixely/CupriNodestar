@@ -67,4 +67,7 @@
     <EmscriptenEnvVars Include="EM_CACHE=$(EmscriptenCacheSdkCacheDir)" />
   </ItemGroup>
 
+  <!-- Emscripten, when the .NET 11 SDK builds this net10.0 project. See the file for why it is needed. -->
+  <Import Project="$(MSBuildThisFileDirectory)../../build/Emscripten.Net10.targets" />
+
 </Project>

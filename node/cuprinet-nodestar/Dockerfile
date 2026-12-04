@@ -16,7 +16,7 @@
 # Pinned to BUILDPLATFORM so a multi-arch build does not emulate the whole SDK under QEMU. `dotnet publish` here
 # produces portable IL (no RID, UseAppHost=false), which is arch-neutral — the same /app runs everywhere. Only the
 # runtime stage below is resolved per target architecture.
-FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 WORKDIR /src
 COPY . .
 
@@ -200,7 +200,7 @@ ENTRYPOINT ["dotnet", "cuprinet-nodestar.dll"]
 # CupriFace into the server-side graph, which `cupriface-boundary` exists to prevent. The bundle arrives as FILES,
 # which is what ClientRoot has always taken.
 # ---------------------------------------------------------------------------------------------------------------
-FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0 AS client-extract
+FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:11.0 AS client-extract
 
 # The newest published client unless told otherwise (a NuGet floating range: highest version, prereleases included).
 ARG CLIENT_VERSION=*-*
