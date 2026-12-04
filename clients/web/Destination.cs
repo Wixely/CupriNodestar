@@ -17,6 +17,9 @@ internal sealed record Destination(Concordium Network, Sigil Signet, WebRtcEndpo
     public static bool IsLink(string link)
         => Summons.TryParse(link, out _) || IntonationUri.TryParse(link, out _, out _);
 
+    /// <summary>What a Nodestar calls a site in its short link. The same word as the node's <c>NodestarLinkProvider.SiteService</c>.</summary>
+    internal const string SiteService = "site";
+
     /// <summary>Reads either kind of link. Throws with a reason a visitor can act on.</summary>
     public static Destination Parse(string link)
     {
@@ -25,6 +28,13 @@ internal sealed record Destination(Concordium Network, Sigil Signet, WebRtcEndpo
             // A short link names a node or a site. A node's has nothing to visit behind it.
             if (summons.Kind != SummonsKind.Shrine)
                 throw new InvalidOperationException("that short link names a node, not a site — ask for the site's link");
+
+            // What is hosted behind a short link is the application's to say, and CupriNet lists nothing: it may
+            // as well be a chat server or a game lobby as a site. A Nodestar says "site", which is the node's
+            // NodestarLinkProvider.SiteService. One that says nothing is tried as a site; one that says anything
+            // else is somebody else's to open, and saying so beats a visit that connects and then makes no sense.
+            if (summons.Service is { } service && service != SiteService)
+                throw new InvalidOperationException($"that short link is for '{service}', not a site — this client only opens sites");
             return new Destination(summons.Network, summons.Sigil, summons.WebRtc, summons.Beacons);
         }
 

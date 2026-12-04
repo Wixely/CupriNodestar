@@ -39,6 +39,12 @@ public sealed class NodestarLinkProvider(
     private readonly Dictionary<LinkTransports, LinkSnapshot> _cache = [];
 
     /// <summary>
+    /// What a Nodestar's short link says is hosted. CupriNet lists no such names and reads none; this one is ours,
+    /// and it is how a client tells a site's link from a chat server's or a game lobby's before it connects.
+    /// </summary>
+    public const string SiteService = "site";
+
+    /// <summary>
     /// The cached link for a transport class, minted afresh only when that class's entry is missing or stale.
     ///
     /// <para><b>Why the class matters.</b> A visitor who reached this page over Tor must not be handed the node's
@@ -73,7 +79,7 @@ public sealed class NodestarLinkProvider(
     {
         if (site?.Invoke() is { } signet && _node.ShrineAddresses.Contains(signet.Address))
         {
-            var summons = _node.Summon(signet, transports);
+            var summons = _node.Summon(signet, transports, SiteService);
             if (summons.Beacons.Count > 0 && (summons.WebRtc is not null || summons.Beacons.Any(b => b.Port > 0)))
                 return summons.ToUri();
         }

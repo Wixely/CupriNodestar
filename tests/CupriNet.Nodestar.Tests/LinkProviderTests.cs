@@ -78,6 +78,8 @@ public class LinkProviderTests
         Assert.True(Summons.TryParse(snapshot.ShortLink, out var summons));
         Assert.Equal(SummonsKind.Shrine, summons.Kind);
         Assert.Equal(signet.Address, summons.ShrineAddress);
+        // It says what it is, in Nodestar's own word: CupriNet hosts more than sites and lists none of them.
+        Assert.Equal(NodestarLinkProvider.SiteService, summons.Service);
         // The site, and not the node that hosts it.
         Assert.NotEqual(node.Identity.Sigil, summons.Sigil);
         Assert.True(snapshot.ShortLink.Length < 600, $"{snapshot.ShortLink.Length} characters");
