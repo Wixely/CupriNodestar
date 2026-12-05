@@ -8,7 +8,7 @@
       "type": "coreclr",
       "request": "launch",
       "preLaunchTask": "build: server + client",
-      "program": "${workspaceFolder}/samples/Constellation/bin/Debug/net10.0/Constellation.dll",
+      "program": "${workspaceFolder}/samples/Constellation/bin/Debug/net11.0/Constellation.dll",
       "args": [
         "--WebPort", "8080",
         "--ListenPort", "47654",
@@ -36,7 +36,7 @@
       "type": "coreclr",
       "request": "launch",
       "preLaunchTask": "build: server",
-      "program": "${workspaceFolder}/samples/Constellation/bin/Debug/net10.0/Constellation.dll",
+      "program": "${workspaceFolder}/samples/Constellation/bin/Debug/net11.0/Constellation.dll",
       "args": [
         "--WebPort", "8080",
         "--ListenPort", "47654",
@@ -64,7 +64,7 @@
       "type": "coreclr",
       "request": "launch",
       "preLaunchTask": "build: server",
-      "program": "${workspaceFolder}/samples/Constellation/bin/Debug/net10.0/Constellation.dll",
+      "program": "${workspaceFolder}/samples/Constellation/bin/Debug/net11.0/Constellation.dll",
       "args": [
         "--WebPort", "8081",
         "--ListenPort", "47655",
@@ -84,7 +84,7 @@
       "type": "coreclr",
       "request": "launch",
       "preLaunchTask": "build: server",
-      "program": "${workspaceFolder}/samples/Constellation/bin/Debug/net10.0/Constellation.dll",
+      "program": "${workspaceFolder}/samples/Constellation/bin/Debug/net11.0/Constellation.dll",
       "args": [
         "--WebPort", "8081",
         "--ListenPort", "47655",

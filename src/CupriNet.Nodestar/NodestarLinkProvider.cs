@@ -1,6 +1,7 @@
 using CupriNet.Core;
 using CupriNet.Hosting;
 using QRCoder;
+using QRCoder.Exceptions;
 
 namespace CupriNet.Nodestar;
 
@@ -87,10 +88,20 @@ public sealed class NodestarLinkProvider(
         return _node.SummonUri(transports);
     }
 
-    private static string RenderQr(string text)
+    internal static string RenderQr(string text)
     {
         using var generator = new QRCodeGenerator();
-        using var data = generator.CreateQrCode(text, QRCodeGenerator.ECCLevel.M);
-        return "data:image/png;base64," + Convert.ToBase64String(new PngByteQRCode(data).GetGraphic(8));
+        // Newer signed links can exceed a single QR's capacity. The link must still
+        // be served so browsers can connect and visitors can copy it.
+        foreach (var level in new[] { QRCodeGenerator.ECCLevel.M, QRCodeGenerator.ECCLevel.L })
+        {
+            try
+            {
+                using var data = generator.CreateQrCode(text, level);
+                return "data:image/png;base64," + Convert.ToBase64String(new PngByteQRCode(data).GetGraphic(8));
+            }
+            catch (DataTooLongException) { }
+        }
+        return string.Empty;
     }
 }

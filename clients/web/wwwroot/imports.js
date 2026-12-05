@@ -599,6 +599,8 @@ mergeInto(LibraryManager.library, {
     // between page and module scope is a global � the same pattern CupriFace's imports.js uses.
     const seed = (globalThis.__cupri && globalThis.__cupri.seed) ? globalThis.__cupri.seed : '';
     const bytes = lengthBytesUTF8(seed) + 1;
+    // A size query lets managed code allocate for newer, larger signed links.
+    if (cap === 0) return bytes - 1;
     if (bytes > cap) return -1;
     stringToUTF8(seed, ptr, cap);
     return bytes - 1;
@@ -695,7 +697,9 @@ mergeInto(LibraryManager.library, {
     const link = g && g.pending ? g.pending : '';
     if (!link) return 0;
     const bytes = lengthBytesUTF8(link) + 1;
-    if (bytes > cap) { g.pending = ''; return -1; }
+    // Querying capacity must not consume the pending navigation.
+    if (cap === 0) return bytes - 1;
+    if (bytes > cap) return -1;
     stringToUTF8(link, ptr, cap);
     g.pending = '';
     return bytes - 1;

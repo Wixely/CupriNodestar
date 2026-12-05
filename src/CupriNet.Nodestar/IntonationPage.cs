@@ -19,7 +19,9 @@ internal static class IntonationPage
         var page = new StringBuilder(Template);
         page.Replace("{{network}}", Escape(options.Concordium));
         page.Replace("{{link}}", Escape(snapshot.Link));
-        page.Replace("{{qr}}", Escape(snapshot.QrDataUri));
+        page.Replace("{{qrAttributes}}", string.IsNullOrEmpty(snapshot.QrDataUri)
+            ? "hidden" : $"src=\"{Escape(snapshot.QrDataUri)}\"");
+        page.Replace("{{qrNoticeHidden}}", string.IsNullOrEmpty(snapshot.QrDataUri) ? "" : "hidden");
         // The short link names the site where that would reach it, and the node otherwise; say which this one is.
         var opensSite = Summons.TryParse(snapshot.ShortLink, out var summons) && summons.Kind == SummonsKind.Shrine;
         page.Replace("{{qrNote}}", Escape(opensSite
@@ -80,7 +82,8 @@ internal static class IntonationPage
           <section class="card">
             <div class="label">Connection link</div>
             <code id="link">{{link}}</code>
-            <div class="qr"><img id="qr" src="{{qr}}" alt="QR code of the short link"></div>
+            <div class="qr"><img id="qr" {{qrAttributes}} alt="QR code of the short link"></div>
+            <p id="qr-notice" {{qrNoticeHidden}}>This link is too large for a QR code. Copy the connection link above.</p>
             <p class="note">{{qrNote}}</p>
           </section>
 
@@ -99,7 +102,9 @@ internal static class IntonationPage
               if (!r.ok) throw new Error(r.status);
               const d = await r.json();
               link.textContent = d.link;
-              qr.src = d.qr;
+              qr.hidden = !d.qr;
+              if (d.qr) qr.src = d.qr; else qr.removeAttribute('src');
+              document.getElementById('qr-notice').hidden = !!d.qr;
               if (d.site) site.textContent = d.site;
               body.classList.remove('stale');
             } catch {

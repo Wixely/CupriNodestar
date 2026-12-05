@@ -26,6 +26,18 @@ internal sealed class NodestarWebFront(
     Func<string, ClientAsset?>? clientAssets,
     ILogger log)
 {
+    /// <summary>Purpose-bound advertisement, served only on the clearnet face.</summary>
+    public Func<string>? CourierLink { get; set; }
+
+    internal IResult CourierAdvertisement(HttpContext context)
+    {
+        if (CourierLink is null || options.TorOnly ||
+            (options.TorFacePort is int port && context.Connection.LocalPort == port))
+            return Results.NotFound();
+        context.Response.Headers.CacheControl = "no-store";
+        return Results.Json(new { link = CourierLink() });
+    }
+
     public async Task RunAsync(CancellationToken cancellationToken)
     {
         var builder = WebApplication.CreateSlimBuilder();
@@ -49,6 +61,8 @@ internal sealed class NodestarWebFront(
         // namespace. A Nodestar behind a tunnel or an onion is a website host first: a visitor typing the hostname
         // wants the site, not an operator page.
         const string NodePrefix = "/_nodestar";
+
+        app.MapGet($"{NodePrefix}/courier.json", CourierAdvertisement);
 
         app.MapGet(NodePrefix, (HttpContext ctx) =>
             Results.Content(IntonationPage.Render(Snapshot(ctx), siteAddress(), options), "text/html; charset=utf-8"));

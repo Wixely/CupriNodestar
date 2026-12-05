@@ -14,13 +14,6 @@ namespace CupriNet.Nodestar.Client;
 /// </summary>
 internal static unsafe partial class BrowserNavigation
 {
-    /// <summary>
-    /// Generous: a link carries a Seal's public key and signature, which since CupriNet 0.9.0 are about seven
-    /// kilobytes between them before base64, then beacons, a Litany, a WebRTC endpoint and a Signet. A real link
-    /// is twelve to fifteen thousand characters; the 8192 this used to be would now refuse every one.
-    /// </summary>
-    internal const int MaxLinkBytes = 32768;
-
     [LibraryImport("js", EntryPoint = "cupri_take_link")]
     private static partial int TakeLink(IntPtr buffer, int capacity);
 
@@ -76,7 +69,9 @@ internal static unsafe partial class BrowserNavigation
     /// </summary>
     public static string? TakePendingLink()
     {
-        var buffer = new byte[MaxLinkBytes];
+        var required = TakeLink(IntPtr.Zero, 0);
+        if (required <= 0) return null;
+        var buffer = new byte[checked(required + 1)];
         fixed (byte* pointer = buffer)
         {
             var length = TakeLink((IntPtr)pointer, buffer.Length);

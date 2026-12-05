@@ -2,6 +2,7 @@
   "sdk": {
     "version": "11.0.100",
     "rollForward": "latestFeature",
-    "allowPrerelease": false
+    "allowPrerelease": false,
+    "paths": [ ".dotnet", "$host$" ]
   }
 }

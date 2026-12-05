@@ -149,6 +149,7 @@ public sealed class NodestarApplication : IAsyncDisposable
             EnableLanDiscovery = !onionOnly && _options.EnableLanDiscovery,
             EnablePortMapping = !onionOnly && _options.EnablePortMapping,
             EnableFerryman = !onionOnly && _options.EnableFerryman,
+            EnableCourier = !onionOnly && _options.EnableCourier && _webRtc is not null,
             Power = PowerProfile.Unmetered,
         };
 
@@ -271,6 +272,9 @@ public sealed class NodestarApplication : IAsyncDisposable
                 // hosted, and a later multi-Shrine node may change it while the front is running.
                 var gateway = _options.EnableGateway ? new SiteGateway(_site) : null;
                 var front = new NodestarWebFront(links, _options, () => SiteAddress, gateway, _clientAssets, _log);
+                if (_options.EnableCourier && !_options.TorOnly && _webRtc is not null)
+                    front.CourierLink = () => Node.IntoneCourierLink(
+                        TimeSpan.FromMinutes(_options.LinkLifetimeMinutes), DateTimeOffset.UtcNow).ToUri();
                 await front.RunAsync(stopping).ConfigureAwait(false);
             }
             else

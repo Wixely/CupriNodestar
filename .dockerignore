@@ -5,6 +5,7 @@
 # the tree, none of which the image uses: the build stage compiles from source.
 **/bin/
 **/obj/
+**/.dotnet/
 artifacts/
 publish/
 

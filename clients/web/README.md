@@ -24,7 +24,11 @@ the node's overlay identity.
 
 ## Building by hand
 
+Use .NET SDK 11 with the .NET 10 runtime installed alongside it. The NativeAOT-LLVM
+compiler and this browser host still target .NET 10; the server targets .NET 11.
+
 ```bash
+dotnet workload install wasm-tools-net10
 dotnet publish clients/web/CupriNet.Nodestar.Client.csproj -c Release
 cp clients/web/bin/Release/net10.0/browser-wasm/publish/* src/CupriNet.Nodestar.Client.CupriFace/client/
 ```

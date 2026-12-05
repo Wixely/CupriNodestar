@@ -58,7 +58,7 @@ RUN dotnet publish node/cuprinet-nodestar/cuprinet-nodestar.csproj -c Release -o
 
 # ---- runtime ----
 # aspnet, not runtime: the web front is Kestrel, so the ASP.NET Core shared framework has to be present.
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime-base
+FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS runtime-base
 LABEL org.opencontainers.image.title="Nodestar"
 LABEL org.opencontainers.image.description="A CupriNet node that hosts a site on L2, served over HTTP (Mode 2)."
 LABEL org.opencontainers.image.source="https://github.com/Wixely/CupriNodestar"

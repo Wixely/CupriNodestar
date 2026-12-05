@@ -196,6 +196,9 @@ jobs:
         # wanted: its Emscripten is the one the client's native archives were built against.
         run: dotnet workload install wasm-tools-net10
 
+      - name: Test the signed-link browser bridge
+        run: node --test tests/CupriNet.Nodestar.BrowserTests/link-bridge.test.cjs
+
       - name: Authenticate the Wixely feed
         shell: bash
         run: |
@@ -219,7 +222,7 @@ jobs:
 
       - name: Install Chromium
         shell: pwsh
-        run: tests/CupriNet.Nodestar.BrowserTests/bin/Release/net10.0/playwright.ps1 install chromium --with-deps
+        run: tests/CupriNet.Nodestar.BrowserTests/bin/Release/net11.0/playwright.ps1 install chromium --with-deps
 
       - name: Run the gate
         env:

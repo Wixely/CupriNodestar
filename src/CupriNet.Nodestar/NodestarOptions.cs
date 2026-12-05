@@ -196,6 +196,9 @@ public sealed class NodestarOptions
     /// <summary>Broker hole punches for NAT'd peers (consent-gated at the peer end).</summary>
     public bool EnableFerryman { get; set; } = true;
 
+    /// <summary>Opt in to browser peer coordination. Requires WebRTC; disabled in Tor-only mode.</summary>
+    public bool EnableCourier { get; set; }
+
     /// <summary>Discover peers on the local network.</summary>
     public bool EnableLanDiscovery { get; set; } = true;
 

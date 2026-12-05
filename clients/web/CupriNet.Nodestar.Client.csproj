@@ -13,6 +13,8 @@
   -->
 
   <PropertyGroup>
+    <!-- NativeAOT-LLVM has no published .NET 11 compiler. Build with SDK 11 and
+         wasm-tools-net10, but retain the compiler's supported .NET 10 target. -->
     <TargetFramework>net10.0</TargetFramework>
     <RuntimeIdentifier>browser-wasm</RuntimeIdentifier>
     <OutputType>Exe</OutputType>
@@ -98,9 +100,9 @@
     <PackageReference Include="Microsoft.DotNet.ILCompiler.LLVM" Version="$(IlcLlvmVersion)" />
     <PackageReference Include="runtime.$(IlcHostRid).Microsoft.DotNet.ILCompiler.LLVM" Version="$(IlcLlvmVersion)" />
 
-    <PackageReference Include="SkiaSharp.NativeAssets.WebAssembly" Version="3.116.1"
+    <PackageReference Include="SkiaSharp.NativeAssets.WebAssembly" Version="4.159.0"
                       GeneratePathProperty="true" ExcludeAssets="all" />
-    <PackageReference Include="HarfBuzzSharp.NativeAssets.WebAssembly" Version="8.3.0.1"
+    <PackageReference Include="HarfBuzzSharp.NativeAssets.WebAssembly" Version="15.0.0.100"
                       GeneratePathProperty="true" ExcludeAssets="all" />
 
     <!-- The Emscripten toolchain variables, the Skia/HarfBuzz archives and the DirectPInvoke names that used to be
