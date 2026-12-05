@@ -126,7 +126,18 @@ public sealed class NodestarApplicationBuilder
 
     internal Func<NodestarOptions, Action<string>, IWebRtcTransport?>? TransportFactory { get; private set; }
 
+    /// <summary>Supplies an optional native STUN service and the discovery URL it serves.</summary>
+    public NodestarApplicationBuilder ConfigureStunDiscovery(
+        Func<NodestarOptions, (IAsyncDisposable Service, string Url)> factory)
+    {
+        StunDiscoveryFactory = factory ?? throw new ArgumentNullException(nameof(factory));
+        return this;
+    }
+
+    internal Func<NodestarOptions, (IAsyncDisposable Service, string Url)>? StunDiscoveryFactory { get; private set; }
+
     /// <summary>Assembles the application. Nothing binds a port or touches the network until <c>RunAsync</c>.</summary>
     public NodestarApplication Build() =>
-        new(Node, Site, LoggerFactory, TransportFactory, OnionTransportFactory, ClientAssets, StartedCallbacks);
+        new(Node, Site, LoggerFactory, TransportFactory, OnionTransportFactory, ClientAssets, StartedCallbacks,
+            StunDiscoveryFactory);
 }

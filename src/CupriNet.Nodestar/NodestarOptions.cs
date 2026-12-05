@@ -202,7 +202,13 @@ public sealed class NodestarOptions
     /// <summary>Explicit STUN discovery URLs included in the signed Courier advertisement (at most four).</summary>
     public IList<string> CourierStunServers { get; } = [];
 
-    /// <summary>Browser origins allowed to fetch the public Courier advertisement. Empty disables cross-origin access.</summary>
+    /// <summary>Serve native STUN Binding responses on the clearnet face. Off by default.</summary>
+    public bool EnableStunDiscovery { get; set; }
+
+    /// <summary>UDP port for native STUN discovery.</summary>
+    public int StunPort { get; set; } = 3478;
+
+    /// <summary>Browser origins allowed to fetch the public Courier advertisement. Use * for all origins; empty disables cross-origin access.</summary>
     public IList<string> CourierAllowedOrigins { get; } = [];
 
     /// <summary>Discover peers on the local network.</summary>

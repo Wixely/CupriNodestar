@@ -37,7 +37,9 @@ internal sealed class NodestarWebFront(
         context.Response.Headers.CacheControl = "no-store";
         context.Response.Headers.Vary = "Origin";
         var origin = context.Request.Headers.Origin.ToString();
-        if (origin.Length > 0 && options.CourierAllowedOrigins.Contains(origin, StringComparer.Ordinal))
+        if (options.CourierAllowedOrigins.Contains("*"))
+            context.Response.Headers.AccessControlAllowOrigin = "*";
+        else if (origin.Length > 0 && options.CourierAllowedOrigins.Contains(origin, StringComparer.Ordinal))
             context.Response.Headers.AccessControlAllowOrigin = origin;
         return Results.Json(new { link = CourierLink() });
     }

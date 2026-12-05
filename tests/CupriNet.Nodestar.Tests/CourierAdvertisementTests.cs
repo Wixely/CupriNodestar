@@ -7,6 +7,24 @@ namespace CupriNet.Nodestar.Tests;
 public class CourierAdvertisementTests
 {
     [Theory]
+    [InlineData("https://game.example")]
+    [InlineData("https://other.example")]
+    [InlineData("null")]
+    [InlineData("")]
+    public void Wildcard_cors_allows_public_fetches_without_credentials(string origin)
+    {
+        var options = new NodestarOptions();
+        options.CourierAllowedOrigins.Add("*");
+        var front = new NodestarWebFront(null!, options, () => null, null, null, NullLogger.Instance)
+        { CourierLink = () => "signed-link" };
+        var context = new DefaultHttpContext();
+        context.Request.Headers.Origin = origin;
+        front.CourierAdvertisement(context);
+        Assert.Equal("*", context.Response.Headers.AccessControlAllowOrigin.ToString());
+        Assert.Empty(context.Response.Headers.AccessControlAllowCredentials.ToString());
+    }
+
+    [Theory]
     [InlineData("https://game.example", true)]
     [InlineData("https://other.example", false)]
     [InlineData("https://game.example.evil.example", false)]

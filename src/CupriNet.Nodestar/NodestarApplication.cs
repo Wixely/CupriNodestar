@@ -25,6 +25,9 @@ public sealed class NodestarApplication : IAsyncDisposable
     private CupriNode? _node;
     private Signet? _signet;
     private IWebRtcTransport? _webRtc;
+    private IAsyncDisposable? _stunDiscovery;
+    private string[] _courierDiscovery = [];
+    private readonly Func<NodestarOptions, (IAsyncDisposable Service, string Url)>? _stunDiscoveryFactory;
 
     internal NodestarApplication(
         NodestarOptions options,
@@ -33,7 +36,8 @@ public sealed class NodestarApplication : IAsyncDisposable
         Func<NodestarOptions, Action<string>, IWebRtcTransport?>? transportFactory = null,
         Func<NodestarOptions, ISecretStore, Action<string>, CancellationToken, Task<IOnionTransport?>>? onionFactory = null,
         Func<string, ClientAsset?>? clientAssets = null,
-        IReadOnlyList<Func<NodestarApplication, CancellationToken, Task>>? startedCallbacks = null)
+        IReadOnlyList<Func<NodestarApplication, CancellationToken, Task>>? startedCallbacks = null,
+        Func<NodestarOptions, (IAsyncDisposable Service, string Url)>? stunDiscoveryFactory = null)
     {
         _options = options;
         _site = site;
@@ -42,6 +46,7 @@ public sealed class NodestarApplication : IAsyncDisposable
         _onionFactory = onionFactory;
         _clientAssets = clientAssets;
         _started = startedCallbacks ?? [];
+        _stunDiscoveryFactory = stunDiscoveryFactory;
     }
 
     /// <summary>The host's logger, so an <c>OnStarted</c> callback reports through the same sink as the host.</summary>
@@ -115,6 +120,18 @@ public sealed class NodestarApplication : IAsyncDisposable
         // so offering it would publish the very IP the onion exists to hide and drag a visitor off their own Tor
         // path. The two are mutually exclusive by nature, not by policy.
         _webRtc = _transportFactory?.Invoke(_options, message => _log.LogInformation("{Message}", message));
+
+        var discovery = new List<string>(_options.CourierStunServers);
+        if (_options.EnableStunDiscovery && !onionOnly)
+        {
+            if (_stunDiscoveryFactory is null)
+                throw new InvalidOperationException("STUN discovery requires UseWebRtc().");
+            var stun = _stunDiscoveryFactory(_options);
+            _stunDiscovery = stun.Service;
+            discovery.Add(stun.Url);
+            _log.LogInformation("Native STUN discovery on UDP :{Port}", _options.StunPort);
+        }
+        _courierDiscovery = discovery.Distinct(StringComparer.Ordinal).ToArray();
 
         var nodeOptions = new CupriNodeOptions
         {
@@ -276,7 +293,7 @@ public sealed class NodestarApplication : IAsyncDisposable
                 {
                     front.CourierLink = () => NodestarCourierLink.Create(Node,
                         TimeSpan.FromMinutes(_options.LinkLifetimeMinutes), DateTimeOffset.UtcNow,
-                        _options.CourierStunServers.ToArray()).ToUri();
+                        _courierDiscovery).ToUri();
                     _ = front.CourierLink(); // Reject invalid discovery configuration before serving requests.
                 }
                 await front.RunAsync(stopping).ConfigureAwait(false);
@@ -331,6 +348,11 @@ public sealed class NodestarApplication : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        if (_stunDiscovery is not null)
+        {
+            await _stunDiscovery.DisposeAsync().ConfigureAwait(false);
+            _stunDiscovery = null;
+        }
         if (_node is not null)
         {
             await _node.DisposeAsync().ConfigureAwait(false);

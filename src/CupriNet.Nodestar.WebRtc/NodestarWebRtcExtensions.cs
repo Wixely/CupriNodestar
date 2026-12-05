@@ -1,5 +1,6 @@
 using System.Net;
 using CupriNet.WebRtc;
+using CupriNet.Traversal;
 
 namespace CupriNet.Nodestar.WebRtc;
 
@@ -20,6 +21,26 @@ public static class NodestarWebRtcExtensions
     public static NodestarApplicationBuilder UseWebRtc(this NodestarApplicationBuilder builder)
     {
         ArgumentNullException.ThrowIfNull(builder);
+
+        builder.ConfigureStunDiscovery(options =>
+        {
+            var host = options.PublicHost?.Trim();
+            if (string.IsNullOrEmpty(host) || host is "0.0.0.0" or "::" ||
+                Uri.CheckHostName(host.Trim('[', ']')) == UriHostNameType.Unknown)
+                throw new InvalidOperationException("STUN discovery requires an explicit reachable PublicHost.");
+            if (IPAddress.TryParse(host.Trim('[', ']'), out var address))
+            {
+                if (IPAddress.IsLoopback(address))
+                    throw new InvalidOperationException("STUN discovery PublicHost must be reachable by remote clients.");
+                host = address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6
+                    ? $"[{address}]" : address.ToString();
+            }
+            var fence = AddressPolicy.Parse(options.AllowedSubnets, options.DeniedSubnets);
+            var server = new StunDiscoveryServer(
+                new IPEndPoint(IPAddress.Parse(options.ListenAddress), options.StunPort), fence.IsAllowed);
+            server.Start();
+            return (server, $"stun:{host}:{server.LocalEndPoint.Port}");
+        });
 
         builder.ConfigureTransport((options, log) =>
         {
