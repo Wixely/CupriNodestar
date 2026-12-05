@@ -199,6 +199,12 @@ public sealed class NodestarOptions
     /// <summary>Opt in to browser peer coordination. Requires WebRTC; disabled in Tor-only mode.</summary>
     public bool EnableCourier { get; set; }
 
+    /// <summary>Explicit STUN discovery URLs included in the signed Courier advertisement (at most four).</summary>
+    public IList<string> CourierStunServers { get; } = [];
+
+    /// <summary>Browser origins allowed to fetch the public Courier advertisement. Empty disables cross-origin access.</summary>
+    public IList<string> CourierAllowedOrigins { get; } = [];
+
     /// <summary>Discover peers on the local network.</summary>
     public bool EnableLanDiscovery { get; set; } = true;
 

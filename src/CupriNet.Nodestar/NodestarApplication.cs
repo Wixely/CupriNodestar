@@ -273,8 +273,12 @@ public sealed class NodestarApplication : IAsyncDisposable
                 var gateway = _options.EnableGateway ? new SiteGateway(_site) : null;
                 var front = new NodestarWebFront(links, _options, () => SiteAddress, gateway, _clientAssets, _log);
                 if (_options.EnableCourier && !_options.TorOnly && _webRtc is not null)
-                    front.CourierLink = () => Node.IntoneCourierLink(
-                        TimeSpan.FromMinutes(_options.LinkLifetimeMinutes), DateTimeOffset.UtcNow).ToUri();
+                {
+                    front.CourierLink = () => NodestarCourierLink.Create(Node,
+                        TimeSpan.FromMinutes(_options.LinkLifetimeMinutes), DateTimeOffset.UtcNow,
+                        _options.CourierStunServers.ToArray()).ToUri();
+                    _ = front.CourierLink(); // Reject invalid discovery configuration before serving requests.
+                }
                 await front.RunAsync(stopping).ConfigureAwait(false);
             }
             else

@@ -35,6 +35,10 @@ internal sealed class NodestarWebFront(
             (options.TorFacePort is int port && context.Connection.LocalPort == port))
             return Results.NotFound();
         context.Response.Headers.CacheControl = "no-store";
+        context.Response.Headers.Vary = "Origin";
+        var origin = context.Request.Headers.Origin.ToString();
+        if (origin.Length > 0 && options.CourierAllowedOrigins.Contains(origin, StringComparer.Ordinal))
+            context.Response.Headers.AccessControlAllowOrigin = origin;
         return Results.Json(new { link = CourierLink() });
     }
 
